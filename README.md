@@ -53,11 +53,13 @@ Execuções reais de 31/12/2026.
 | `curl` no webhook `demo-falha` | Severidade Alta, causa 401 na OpenWeather, aprovação, incidente via MCP e feedback "Útil" (3m9s, incluindo a espera pela aprovação) |
 | "O gemini tá retornando 49 na triagem" | Severidade Crítica, 49 interpretado como provável 429, ação de retry com backoff (similaridade 0,70) |
 | "A impressora do financeiro não tá imprimindo" | Com limiar 0,55 passou no filtro (0,587) e foi classificada como fora de escopo; o limiar subiu para 0,65 |
+| A mesma pergunta, com limiar 0,65 | "Informação insuficiente" (similaridade 0,586), escalada para análise humana, sem chamar o agente |
 
 ![Diagnóstico da falha 401](evidencias/01-diagnostico-falha-401.png)
 ![Aprovação e feedback](evidencias/02-aprovacao-e-feedback.png)
 ![Pergunta sobre o Gemini](evidencias/03-gemini-429.png)
 ![Fora do escopo antes do ajuste](evidencias/04-fora-do-escopo-limiar-055.png)
+![Informação insuficiente](evidencias/11-informacao-insuficiente.png)
 ![Workflow do agente](evidencias/05-n8n-agente.jpg)
 ![Execução com aprovação](evidencias/06-n8n-execucao-falha-aprovada.jpg)
 ![Ingestão RAG](evidencias/07-n8n-ingestao-rag.jpg)
