@@ -1,0 +1,55 @@
+{
+  "id": "rgnDemoFalha0001",
+  "name": "04 - Demo: alerta climático com falha",
+  "nodes": [
+    {
+      "id": "ff5984be-88af-5303-a5c4-074696279f34",
+      "name": "Webhook demo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "path": "demo-falha",
+        "options": {}
+      },
+      "webhookId": "ec62f7f1-6932-5f95-bef3-17f32ba36fef"
+    },
+    {
+      "id": "1baa285d-2579-527e-9821-958812660732",
+      "name": "OpenWeather sem chave",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather?q=Florianopolis",
+        "options": {
+          "timeout": 8000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook demo": {
+      "main": [
+        [
+          {
+            "node": "OpenWeather sem chave",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "rgnAgente0000001"
+  },
+  "active": false
+}

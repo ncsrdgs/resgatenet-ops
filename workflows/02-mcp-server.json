@@ -1,0 +1,139 @@
+{
+  "id": "rgnMcpServer0001",
+  "name": "02 - MCP Server",
+  "nodes": [
+    {
+      "id": "e1802408-469a-52b5-aace-0f2886fbb723",
+      "name": "MCP Server",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "resgatenet"
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "rgnCredMcp000001",
+          "name": "ResgateNet MCP Token"
+        }
+      },
+      "webhookId": "c72b63b5-9815-5e3b-abff-d1a95156220d"
+    },
+    {
+      "id": "7d4d08ef-5374-5c60-bdc7-73137b967a98",
+      "name": "get_execution_logs",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        100,
+        240
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Últimas 10 execuções/erros registrados de um workflow. Informe o workflow_id.",
+        "operation": "executeQuery",
+        "query": "SELECT criado_em, workflow_id, workflow_nome, status, left(erro,300) AS erro, severidade FROM exec_log WHERE workflow_id = $1 ORDER BY id DESC LIMIT 10",
+        "options": {
+          "queryReplacement": "={{ [ $fromAI('workflow_id','ID do workflow','string') ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rgnCredPostgres1",
+          "name": "ResgateNet Postgres"
+        }
+      }
+    },
+    {
+      "id": "3a3e4bcb-0caf-54f0-9a1a-864300602e68",
+      "name": "check_service_health",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        240
+      ],
+      "parameters": {
+        "toolDescription": "Health check real de uma API externa: open-meteo, openweather, opencage ou airtable. HTTP 401/403 significa que o serviço está no ar e apenas exige credencial; 5xx ou timeout indica indisponibilidade.",
+        "url": "={{ ({'open-meteo':'https://api.open-meteo.com/v1/forecast?latitude=-27.6&longitude=-48.6&current=temperature_2m','openweather':'https://api.openweathermap.org/data/2.5/weather?q=Florianopolis','opencage':'https://api.opencagedata.com/geocode/v1/json?q=Florianopolis','airtable':'https://api.airtable.com/v0/meta/whoami'})[$fromAI('service_name','um de: open-meteo, openweather, opencage, airtable','string')] || 'https://servico-nao-permitido.invalid' }}",
+        "options": {
+          "timeout": 8000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "40ce5acf-4810-5e5b-be9e-57d367647249",
+      "name": "create_incident_ticket",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        540,
+        240
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra um incidente já aprovado por um humano.",
+        "operation": "executeQuery",
+        "query": "INSERT INTO incidentes (resumo, severidade) VALUES ($1,$2) RETURNING id, severidade, criado_em",
+        "options": {
+          "queryReplacement": "={{ [ $fromAI('summary','Resumo do incidente','string'), $fromAI('severity','Baixa, Média, Alta ou Crítica','string') ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rgnCredPostgres1",
+          "name": "ResgateNet Postgres"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "get_execution_logs": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_service_health": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_incident_ticket": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
