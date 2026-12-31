@@ -1,0 +1,58 @@
+name: resgatenet-ops
+
+x-n8n: &n8n
+  image: docker.n8n.io/n8nio/n8n:2.50.21
+  env_file: .env
+  environment:
+    N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?preencha no .env}
+    WEBHOOK_URL: ${PUBLIC_URL:?preencha no .env}
+    N8N_PROXY_HOPS: "1"
+    N8N_SECURE_COOKIE: "false"
+    N8N_RESTRICT_FILE_ACCESS_TO: /files
+    GENERIC_TIMEZONE: America/Sao_Paulo
+  volumes:
+    - n8n_data:/home/node/.n8n
+    - ./runbooks:/files/runbooks:ro
+    - ./workflows:/workflows:ro
+    - ./scripts:/scripts:ro
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: resgatenet
+      POSTGRES_USER: resgatenet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?preencha no .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U resgatenet -d resgatenet"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  seed:
+    <<: *n8n
+    entrypoint: ["/bin/sh", "/scripts/seed.sh"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  n8n:
+    <<: *n8n
+    ports: ["127.0.0.1:5678:5678"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?preencha no .env}
+    depends_on: [n8n]
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
+  db_data:
